@@ -90,6 +90,7 @@ jobs:
           path: .output/public/
           if-no-files-found: error
           include-hidden-files: true
+          overwrite: true
 
   deploy:
     if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
@@ -97,6 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     permissions:
+      contents: read
       id-token: write
     concurrency:
       group: production
@@ -145,10 +147,16 @@ jobs:
 
       - name: Publish static site
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           site_directory="$RUNNER_TEMP/static-site"
           if [[ ! -s "$site_directory/index.html" ]]; then
             echo 'The downloaded static site is missing index.html' >&2
+            exit 1
+          fi
+          if [[ ! -d "$site_directory/_nuxt" ]] || [[ -z $(find "$site_directory/_nuxt" -type f -size +0c -print -quit) ]]; then
+            echo 'The downloaded static site is missing _nuxt assets' >&2
             exit 1
           fi
 
@@ -156,5 +164,17 @@ jobs:
           if [[ -n "$AWS_S3_PREFIX" ]]; then
             destination="$destination$AWS_S3_PREFIX/"
           fi
-          aws s3 sync "$site_directory/" "$destination" --no-follow-symlinks
+
+          if ! main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha'); then
+            echo 'Could not verify the current main revision' >&2
+            exit 1
+          fi
+          if [[ -z "$main_sha" || "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo 'This build is no longer the current main revision' >&2
+            exit 1
+          fi
+
+          # Keep both syncs at the configured destination so they use the same S3 listing prefix.
+          aws s3 sync "$site_directory/" "$destination" --no-follow-symlinks --exclude '*' --include '_nuxt/*'
+          aws s3 sync "$site_directory/" "$destination" --no-follow-symlinks --exclude '_nuxt/*'
           aws cloudfront create-invalidation --distribution-id "$AWS_CLOUDFRONT_DISTRIBUTION_ID" --paths '/*'
