@@ -1,0 +1,160 @@
+name: Build static site
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish to production after a successful build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate static site
+        run: npm run generate
+
+      - name: Check generated pages and assets
+        shell: bash
+        run: |
+          required_files=(
+            index.html
+            about/index.html
+            resume/index.html
+            blog/index.html
+            blog/_payload.json
+            blog/2023-05-24-the-tech/index.html
+            blog/2023-04-19-amazon-codewhisperer/index.html
+            img/me.png
+            favicon.ico
+          )
+          for entry in "${required_files[@]}"; do
+            file=".output/public/$entry"
+            if [ ! -s "$file" ]; then
+              echo "Missing or empty generated file: $file" >&2
+              exit 1
+            fi
+          done
+
+          check_redirect() {
+            local file=".output/public/$1/index.html"
+            local payload=".output/public/$1/_payload.json"
+            if ! grep -Fq "http-equiv=\"refresh\" content=\"0; url=$2\"" "$file"; then
+              echo "Missing static redirect to $2 in $file" >&2
+              exit 1
+            fi
+            if [[ ! -f "$payload" || $(< "$payload") != '[{"data":1},{}]' ]]; then
+              echo "Missing empty Nuxt payload replacement: $payload" >&2
+              exit 1
+            fi
+          }
+
+          check_redirect blog/2023-05-24-the-tech /blog
+          check_redirect blog/2023-04-19-amazon-codewhisperer https://dev.to/jslow421/amazon-codewhisperer-demo-315b
+
+          for extension in css js; do
+            if [[ ! -d .output/public/_nuxt ]] || [[ -z $(find .output/public/_nuxt -type f -name "*.$extension" -size +0c -print -quit) ]]; then
+              echo "Missing generated .$extension assets in .output/public/_nuxt" >&2
+              exit 1
+            fi
+          done
+
+      - name: Upload static site
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: static-site
+          path: .output/public/
+          if-no-files-found: error
+          include-hidden-files: true
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
+      AWS_S3_PREFIX: ${{ vars.AWS_S3_PREFIX }}
+      AWS_CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.AWS_CLOUDFRONT_DISTRIBUTION_ID }}
+    steps:
+      - name: Validate production configuration
+        shell: bash
+        env:
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
+        run: |
+          require_match() {
+            if [[ ! $2 =~ $3 ]]; then
+              echo "Missing or invalid $1" >&2
+              exit 1
+            fi
+          }
+
+          require_match ARTIFACT_ID "$ARTIFACT_ID" '^[0-9]+$'
+          require_match AWS_ACCOUNT_ID "$AWS_ACCOUNT_ID" '^[0-9]{12}$'
+          require_match AWS_ROLE_ARN "$AWS_ROLE_ARN" "^arn:aws:iam::$AWS_ACCOUNT_ID:role/[A-Za-z0-9_+=,.@/-]+$"
+          require_match AWS_REGION "$AWS_REGION" '^[a-z]{2}(-[a-z]+)+-[0-9]+$'
+          require_match AWS_S3_BUCKET "$AWS_S3_BUCKET" '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+          require_match AWS_S3_PREFIX "$AWS_S3_PREFIX" '^([A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*)?$'
+          require_match AWS_CLOUDFRONT_DISTRIBUTION_ID "$AWS_CLOUDFRONT_DISTRIBUTION_ID" '^[A-Z0-9]+$'
+
+      - name: Download static site from build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/static-site
+
+      - name: Get temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActions-${{ github.run_id }}-${{ github.run_attempt }}
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+
+      - name: Publish static site
+        shell: bash
+        run: |
+          site_directory="$RUNNER_TEMP/static-site"
+          if [[ ! -s "$site_directory/index.html" ]]; then
+            echo 'The downloaded static site is missing index.html' >&2
+            exit 1
+          fi
+
+          destination="s3://$AWS_S3_BUCKET/"
+          if [[ -n "$AWS_S3_PREFIX" ]]; then
+            destination="$destination$AWS_S3_PREFIX/"
+          fi
+          aws s3 sync "$site_directory/" "$destination" --no-follow-symlinks
+          aws cloudfront create-invalidation --distribution-id "$AWS_CLOUDFRONT_DISTRIBUTION_ID" --paths '/*'

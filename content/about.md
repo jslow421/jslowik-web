@@ -1,9 +1,8 @@
 ---
-title: John Slowik - Software Engineer | Solutions Architect
+title: About | John Slowik
+description: A little about John Slowik, a cloud software architect in southeast Wisconsin who enjoys movies, electronics, and Minnesota sports.
 ---
 
-## Hey There
+I’m John, a cloud software architect in southeast Wisconsin. I work at Caylent, and I tinker with [SpaceBits](https://www.spacebits.net/) on the side because I like keeping up with what’s happening in space.
 
-I'm John, a software developer in the SE Wisconsin area. I've earned my AWS Certified Solutions Architect -
-Professional certification. Currently, I'm working for Caylent as a cloud native applications software architect. When I'm not at my computer (which admittedly is rarely) I enjoy watching
-movies and tinkering with electronics. I'm a lifelong Minnesota sports fan, so I'm excellent at handling disappointment.
+When I’m away from my computer (which is admittedly rare), I enjoy watching movies and tinkering with electronics. I’m also a lifelong Minnesota sports fan, so I’ve had plenty of practice handling disappointment.
