@@ -1,11 +1,6 @@
 ---
-title: John Slowik - Software Engineer | Solutions Architect
+title: John Slowik | AWS Cloud Software Architect
+description: John Slowik is a Cloud Software Architect at Caylent. Explore his AWS work, résumé, SpaceBits side project, and writing.
 ---
 
-## Hello, Friend
-
-On the second version of this site and I've still not done anything with it. Amazing.
-
-If you're curious about space and spaceflight, check out my side project - [SpaceBits](https://www.spacebits.net/){:target="_blank"}.
-
-[Bluesky](https://bsky.app/profile/jslowik.dev){:rel="me"}
+I’m John Slowik, a Cloud Software Architect at Caylent. I design and build cloud-native apps, serverless workflows, and AI tools on AWS.

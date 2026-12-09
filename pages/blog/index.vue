@@ -1,75 +1,77 @@
 <template>
-	<main>
-		<h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">From the blog</h2>
-		<p class="mt-2 text-lg leading-8 text-gray-300">
-			Read the things I've written and, for some reason, decided to put on the internet.
-		</p>
-		<div class="mt-16 space-y-20 lg:mt-20 lg:space-y-20">
-			<article
-				v-for="article in data"
-				:key="article.path"
-				class="relative isolate flex flex-col gap-8 lg:flex-row"
+	<div>
+		<header class="page-header">
+			<h1 class="page-title">Blog</h1>
+			<p class="page-intro mt-4">Writing about AWS, software, and side projects.</p>
+			<a :href="devProfileUrl" target="_blank" rel="noopener" class="text-link mt-4"
+				>Read my posts on DEV Community</a
 			>
-				<div class="relative aspect-[16/9] sm:aspect-[2/1] lg:aspect-square lg:w-64 lg:shrink-0">
-					<img
-						:src="article.imageUrl"
-						alt=""
-						class="absolute inset-0 h-full w-full rounded-2xl bg-gray-800 object-cover"
-					/>
-					<div class="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/10" />
-				</div>
+		</header>
+
+		<p class="work-meta" role="status">{{ feedMessage }}</p>
+		<div v-if="articles.length" class="article-list">
+			<article v-for="article in articles" :key="article.url" class="article-row">
+				<img
+					v-if="article.imageUrl"
+					:src="article.imageUrl"
+					alt=""
+					width="240"
+					height="140"
+					decoding="async"
+					referrerpolicy="no-referrer"
+					class="article-image"
+				/>
 				<div>
-					<div class="flex items-center gap-x-4 text-xs">
-						<time
-							:datetime="article.date ? new Date(article.date).toISOString() : ''"
-							class="text-gray-400"
-							>{{ article.date ? new Date(article.date).toLocaleDateString() : "No date" }}</time
-						>
-					</div>
-					<div class="group relative max-w-xl">
-						<h3 class="mt-3 text-lg font-semibold leading-6 text-white group-hover:text-gray-300">
-							<NuxtLink :to="article.path">
-								<span class="absolute inset-0" />
-								{{ article.title }}
-							</NuxtLink>
-						</h3>
-						<p class="mt-5 text-sm leading-6 text-gray-300">
-							{{ article.description }}
-						</p>
-					</div>
-					<div class="mt-6 flex border-t border-white/10 pt-6">
-						<div class="relative flex items-center gap-x-4">
-							<img :src="article.author?.imageUrl" alt="" class="h-10 w-10 rounded-full bg-gray-800" />
-							<div class="text-sm leading-6">
-								<p class="font-semibold text-white">
-									<NuxtLink>
-										<span class="absolute inset-0" />
-										{{ article.author?.name }}
-									</NuxtLink>
-								</p>
-								<p class="text-gray-400">{{ article.author?.role }}</p>
-							</div>
-						</div>
-					</div>
+					<time :datetime="article.date" class="work-meta">
+						{{ dateFormat.format(new Date(article.date)) }}
+					</time>
+					<h2>
+						<a :href="article.url" target="_blank" rel="noopener">{{ article.title }}</a>
+					</h2>
+					<p v-if="article.description">{{ article.description }}</p>
 				</div>
 			</article>
 		</div>
-	</main>
+	</div>
 </template>
 
 <script setup lang="ts">
-const { data } = await useAsyncData("blog-list", () =>
-	queryCollection("content")
-		.where("path", "LIKE", "/blog/%")
-		.where("path", "NOT LIKE", "/blog/.%")
-		.order("date", "DESC")
-		.limit(50)
-		.all(),
-);
+import { devFeedUrl, devProfileUrl, parseDevArticles, type DevArticle } from "../../utils/dev-articles";
+
+const articles = shallowRef<DevArticle[]>([]);
+const feedMessage = ref("");
+
+onMounted(async () => {
+	feedMessage.value = "Loading DEV posts…";
+	const controller = new AbortController();
+	const timeout = setTimeout(() => controller.abort(), 5000);
+
+	try {
+		const response = await fetch(devFeedUrl, {
+			headers: { Accept: "application/vnd.forem.api-v1+json" },
+			signal: controller.signal,
+		});
+		const posts = response.ok ? parseDevArticles(await response.json()) : undefined;
+		if (!posts) {
+			feedMessage.value = "Couldn’t load DEV posts.";
+			return;
+		}
+		articles.value = posts;
+		feedMessage.value = posts.length ? "" : "No DEV posts to show.";
+	} catch {
+		feedMessage.value = "Couldn’t load DEV posts.";
+	} finally {
+		clearTimeout(timeout);
+	}
+});
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+	dateStyle: "long",
+	timeZone: "UTC",
+});
+
+useSeoMeta({
+	title: "Blog | John Slowik",
+	description: "John Slowik’s writing about AWS, software, and side projects.",
+});
 </script>
-<style lang="scss">
-h2 {
-	margin-bottom: 0;
-	font-size: 1.2rem;
-}
-</style>
