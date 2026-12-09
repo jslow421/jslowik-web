@@ -42,9 +42,9 @@ The current AWS CodeBuild pipeline uses `buildspec.yml` for publication. Pushes 
 
 ### Cutover and rollback
 
-During the approved cutover, record the CodeBuild project's existing webhook filter groups and preserve the last known-good revision and its compatible Node.js runtime for rollback. Disable the CodeBuild webhook before pushing or merging the refreshed site to `main`. Cancel any queued CodeBuild builds or let them finish, and let any in-progress publication finish before proceeding. Verify that CodeBuild can use Node.js 26 before running it against the refreshed site.
+During the approved cutover, record the CodeBuild project's existing webhook filter groups and preserve the last known-good revision and its compatible Node.js runtime for rollback. Disable the CodeBuild webhook before the first GitHub Actions production deployment. Cancel any queued CodeBuild builds or let them finish, and let any in-progress publication finish before proceeding. Verify that CodeBuild can use Node.js 26 before running it against the refreshed site.
 
-When the deployment is authorized, run **Build static site** on `main` with `deploy` enabled. If `production` has required reviewers, have an eligible reviewer approve the job. The job downloads the artifact from that build, syncs it to S3 without deleting existing objects, and requests a CloudFront invalidation after the sync succeeds. Check the live site after the invalidation completes.
+When the deployment is authorized, run **Build static site** on `main` with `deploy` enabled. If `production` has required reviewers, have an eligible reviewer approve the job. The deployment requires the build's commit to still be the tip of `main`. If the job reports a stale revision, dispatch a fresh run. The job syncs the build's Nuxt assets to S3 before publishing the remaining files, retains existing objects, and requests a CloudFront invalidation after both syncs succeed. Check the live site after the invalidation completes.
 
 To roll back, stop dispatching GitHub Actions production runs. For previously dispatched runs with `deploy` enabled, cancel any still building, queued, or awaiting approval, or wait for them to finish. Let any active publication finish and verify that no production runs remain before restoring the old revision.
 
