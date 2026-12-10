@@ -10,7 +10,7 @@
 <script setup lang="ts">
 const { data: page } = await useAsyncData("about-content", () => queryCollection("content").path("/about").first());
 
-useSeoMeta({
+usePageSeo({
 	title: () => page.value?.title ?? "About | John Slowik",
 	description: () => page.value?.description,
 });

@@ -20,6 +20,7 @@ body {
 }
 
 a:focus-visible,
+button:focus-visible,
 .skip-link:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 4px;
@@ -217,33 +218,32 @@ a:focus-visible,
 	height: auto;
 }
 
-.selected-work {
-	margin-top: clamp(3.75rem, 8vw, 6rem);
-	border-top: 1px solid var(--line);
-	padding-top: clamp(1.75rem, 4vw, 2.5rem);
-}
-
-.section-title {
-	margin-bottom: 1.25rem;
-	font-size: 1.625rem;
-	font-weight: 700;
-	letter-spacing: -0.035em;
-}
-
-.work-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 1rem;
-}
-
-.work-card {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
+.featured-writing {
+	margin-top: clamp(2.75rem, 7vw, 5rem);
 	border: 1px solid var(--line);
+	border-inline-start: 3px solid var(--accent);
 	border-radius: 0.625rem;
-	padding: clamp(1.25rem, 3.5vw, 2rem);
+	padding: clamp(1.25rem, 4vw, 2.75rem);
 	background: var(--panel);
+}
+
+.featured-writing h2 {
+	margin-top: 0.375rem;
+	font-size: clamp(2rem, 5vw, 3.5rem);
+	font-weight: 700;
+	letter-spacing: -0.05em;
+	line-height: 1.08;
+}
+
+.featured-summary {
+	max-width: 42rem;
+	margin-top: 0.75rem;
+	color: var(--copy);
+	line-height: 1.65;
+}
+
+.featured-writing .text-link {
+	margin-top: 1.25rem;
 }
 
 .work-meta {
@@ -254,7 +254,6 @@ a:focus-visible,
 	line-height: 1.5;
 }
 
-.work-card h3,
 .article-row h2 {
 	margin-top: 0.375rem;
 	font-size: clamp(1.375rem, 3vw, 1.75rem);
@@ -263,16 +262,10 @@ a:focus-visible,
 	line-height: 1.2;
 }
 
-.work-card p:not(.work-meta),
 .article-row p {
 	margin-top: 0.75rem;
 	color: var(--copy);
 	line-height: 1.65;
-}
-
-.work-card .text-link {
-	margin-top: auto;
-	padding-top: 1.25rem;
 }
 
 .reading-page {
@@ -316,6 +309,32 @@ a:focus-visible,
 .site-prose a:hover {
 	color: var(--accent-hover);
 	text-decoration: underline;
+}
+
+.resume-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.resume-role {
+	margin-top: 0.5rem;
+}
+
+.resume-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	margin-top: 0.625rem;
+}
+
+.resume-print {
+	min-height: 2.75rem;
+	border: 1px solid var(--line);
+	border-radius: 0.375rem;
+	padding-inline: 0.75rem;
 }
 
 .resume-content h2 {
@@ -387,13 +406,104 @@ a:focus-visible,
 		width: calc(100% - 2.5rem);
 	}
 
-	.home-hero,
-	.work-grid {
+	.home-hero {
 		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.hero-portrait {
 		display: none;
+	}
+}
+
+@media print {
+	body:has(.resume-page) {
+		color-scheme: light;
+		--canvas: #fff;
+		--line: #999;
+		--ink: #111;
+		--copy: #111;
+		--muted: #333;
+		--accent: #111;
+	}
+
+	.site:has(.resume-page) {
+		display: block;
+		min-height: auto;
+	}
+
+	.site:has(.resume-page) :is(.skip-link, .site-header, .site-footer, .resume-print) {
+		display: none;
+	}
+
+	.site-main:has(.resume-page) {
+		width: auto;
+		padding: 0;
+	}
+
+	.resume-page {
+		max-width: none;
+	}
+
+	.resume-header {
+		display: block;
+		margin-bottom: 0.65rem;
+		break-inside: avoid;
+	}
+
+	.resume-page .page-title {
+		font-size: 24pt;
+		letter-spacing: normal;
+	}
+
+	.resume-role {
+		margin-top: 0.15rem;
+		font-size: 12pt;
+	}
+
+	.resume-links {
+		margin-top: 0.35rem;
+	}
+
+	.resume-links .text-link {
+		font-size: 9pt;
+		text-decoration: underline;
+	}
+
+	.resume-content {
+		font-size: 10.5pt;
+		line-height: 1.25;
+	}
+
+	.resume-content :is(h2, h3, h4) {
+		break-after: avoid;
+	}
+
+	.resume-content :is(p, li) {
+		break-inside: avoid;
+	}
+
+	.resume-content h2 {
+		margin-block: 0.72em 0.34em;
+		padding-bottom: 0.2em;
+		font-size: 13pt;
+	}
+
+	.resume-content h3 {
+		margin-block: 0.5em 0.1em;
+		font-size: 11pt;
+	}
+
+	.resume-content h4 {
+		margin-top: 0.2em;
+	}
+
+	.resume-content h4 + p {
+		margin-block: 0 0.2em;
+		font-size: 9.5pt;
+	}
+
+	.resume-content :is(p, ul, li) {
+		margin-block: 0.25em;
 	}
 }
 

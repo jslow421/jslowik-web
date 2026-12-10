@@ -65,3 +65,21 @@ export function parseDevArticles(feed: unknown): DevArticle[] | undefined {
 
 	return [...articles.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
+
+export async function fetchDevArticles(): Promise<DevArticle[] | undefined> {
+	const controller = new AbortController();
+	const timeout = setTimeout(() => controller.abort(), 5000);
+
+	try {
+		const response = await fetch(devFeedUrl, {
+			headers: { Accept: "application/vnd.forem.api-v1+json" },
+			signal: controller.signal,
+		});
+		const posts = response.ok ? parseDevArticles(await response.json()) : undefined;
+		if (posts?.length) return posts;
+	} catch {
+		// Keep the static article list if the live feed is unavailable.
+	} finally {
+		clearTimeout(timeout);
+	}
+}

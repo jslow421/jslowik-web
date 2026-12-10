@@ -3,6 +3,12 @@ title: Résumé | John Slowik
 description: John Slowik’s experience in AWS architecture, cloud application development, and AI-assisted clinical document processing.
 ---
 
+## Selected projects
+
+- **Clinical document processing at Caylent.** Turned scanned clinical records into structured data for analysis by leading the design and implementation of an AWS pipeline with Amazon Bedrock Data Automation.
+- **Healthcare applications and internal document search at Caylent.** Shipped Next.js healthcare applications on AWS and built AI chatbots that helped clients find information in their internal documents.
+- **AI browser-testing benchmark.** Led a study of how screen size affects the cost of AI browser testing. All 80 test runs in the main experiment passed across four screen sizes and two workflows. [Read the benchmark on DEV](https://dev.to/jslow421/judge-me-by-my-size-do-you-what-your-viewport-really-costs-an-ai-tester-27hd).
+
 ## Experience
 
 ### Caylent
@@ -11,13 +17,9 @@ description: John Slowik’s experience in AWS architecture, cloud application d
 
 November 2024–Present
 
-Led the design and implementation of an AWS pipeline using Amazon Bedrock Data Automation to extract structured data from scanned clinical records for downstream analysis.
-
 #### Senior Cloud Software Engineer
 
 September 2022–November 2024
-
-Designed and deployed solutions on AWS, including Next.js healthcare applications and AI chatbots that helped clients navigate internal documents.
 
 ### Slowik Cloud Solutions
 
@@ -33,7 +35,7 @@ Advise small and midsize businesses on AWS migrations, serverless workflows, and
 
 November 2021–September 2022
 
-Used AWS CDK to support the transition to AWS.
+Supported the company’s migration to AWS by defining infrastructure with AWS CDK.
 
 ### Socialeads
 

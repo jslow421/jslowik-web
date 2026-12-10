@@ -8,8 +8,7 @@
 			>
 		</header>
 
-		<p class="work-meta" role="status">{{ feedMessage }}</p>
-		<div v-if="articles.length" class="article-list">
+		<div class="article-list">
 			<article v-for="article in articles" :key="article.url" class="article-row">
 				<img
 					v-if="article.imageUrl"
@@ -36,33 +35,14 @@
 </template>
 
 <script setup lang="ts">
-import { devFeedUrl, devProfileUrl, parseDevArticles, type DevArticle } from "../../utils/dev-articles";
+import { devArticleSnapshot } from "../../data/dev-articles";
+import { devProfileUrl, fetchDevArticles } from "../../utils/dev-articles";
 
-const articles = shallowRef<DevArticle[]>([]);
-const feedMessage = ref("");
+const articles = shallowRef(devArticleSnapshot);
 
 onMounted(async () => {
-	feedMessage.value = "Loading DEV posts…";
-	const controller = new AbortController();
-	const timeout = setTimeout(() => controller.abort(), 5000);
-
-	try {
-		const response = await fetch(devFeedUrl, {
-			headers: { Accept: "application/vnd.forem.api-v1+json" },
-			signal: controller.signal,
-		});
-		const posts = response.ok ? parseDevArticles(await response.json()) : undefined;
-		if (!posts) {
-			feedMessage.value = "Couldn’t load DEV posts.";
-			return;
-		}
-		articles.value = posts;
-		feedMessage.value = posts.length ? "" : "No DEV posts to show.";
-	} catch {
-		feedMessage.value = "Couldn’t load DEV posts.";
-	} finally {
-		clearTimeout(timeout);
-	}
+	const posts = await fetchDevArticles();
+	if (posts) articles.value = posts;
 });
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -70,7 +50,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 	timeZone: "UTC",
 });
 
-useSeoMeta({
+usePageSeo({
 	title: "Blog | John Slowik",
 	description: "John Slowik’s writing about AWS, software, and side projects.",
 });

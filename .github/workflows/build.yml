@@ -34,8 +34,31 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test DEV article refresh
+        run: node --test tests/dev-articles.test.mjs
+
       - name: Generate static site
         run: npm run generate
+
+      - name: Stamp homepage with build revision
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+
+          const revision = process.env.GITHUB_SHA;
+          if (!/^[a-f0-9]{40}$/.test(revision)) {
+            throw new Error("The build revision is missing or invalid");
+          }
+
+          const homepage = ".output/public/index.html";
+          const html = readFileSync(homepage, "utf8");
+          if (!html.includes("</head>") || html.includes('name="site-revision"')) {
+            throw new Error("Could not stamp the generated homepage with the build revision");
+          }
+
+          writeFileSync(homepage, html.replace("</head>", `<meta name="site-revision" content="${revision}"></head>`));
+          NODE
 
       - name: Check generated pages and assets
         shell: bash
@@ -49,7 +72,10 @@ jobs:
             blog/2023-05-24-the-tech/index.html
             blog/2023-04-19-amazon-codewhisperer/index.html
             img/me.png
+            img/social-preview.png
             favicon.ico
+            robots.txt
+            sitemap.xml
           )
           for entry in "${required_files[@]}"; do
             file=".output/public/$entry"
@@ -58,6 +84,21 @@ jobs:
               exit 1
             fi
           done
+
+          for route in / /about /blog /resume; do
+            canonical="https://www.jslowik.com$route"
+            page=".output/public${route%/}/index.html"
+            if ! grep -Fq "rel=\"canonical\" href=\"$canonical\"" "$page" ||
+               ! grep -Fq "property=\"og:url\" content=\"$canonical\"" "$page" ||
+               ! grep -Fq "<loc>$canonical</loc>" .output/public/sitemap.xml; then
+              echo "Missing canonical metadata or sitemap entry for $route" >&2
+              exit 1
+            fi
+          done
+
+          grep -Fq 'property="og:image" content="https://www.jslowik.com/img/social-preview.png"' .output/public/index.html
+          grep -Fq 'Sitemap: https://www.jslowik.com/sitemap.xml' .output/public/robots.txt
+          grep -Fq 'href="https://dev.to/jslow421/trust-but-verify-how-a-team-of-ai-bots-kept-my-experiment-honest-2h5i"' .output/public/blog/index.html
 
           check_redirect() {
             local file=".output/public/$1/index.html"
@@ -150,13 +191,14 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
 
       - name: Publish static site
+        id: publish
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           site_directory="$RUNNER_TEMP/static-site"
-          if [[ ! -s "$site_directory/index.html" ]]; then
-            echo 'The downloaded static site is missing index.html' >&2
+          if ! grep -Fq "<meta name=\"site-revision\" content=\"$GITHUB_SHA\">" "$site_directory/index.html"; then
+            echo "The downloaded homepage does not contain build revision $GITHUB_SHA" >&2
             exit 1
           fi
           if [[ ! -d "$site_directory/_nuxt" ]] || [[ -z $(find "$site_directory/_nuxt" -type f -size +0c -print -quit) ]]; then
@@ -178,7 +220,79 @@ jobs:
             exit 1
           fi
 
-          # Keep both syncs at the configured destination so they use the same S3 listing prefix.
-          aws s3 sync "$site_directory/" "$destination" --no-follow-symlinks --exclude '*' --include '_nuxt/*'
-          aws s3 sync "$site_directory/" "$destination" --no-follow-symlinks --exclude '_nuxt/*'
-          aws cloudfront create-invalidation --distribution-id "$AWS_CLOUDFRONT_DISTRIBUTION_ID" --paths '/*'
+          # Upload every file, including same-size files with older artifact timestamps.
+          aws s3 cp "$site_directory/" "$destination" --recursive --no-follow-symlinks --exclude '*' --include '_nuxt/*'
+          aws s3 cp "$site_directory/" "$destination" --recursive --no-follow-symlinks --exclude '_nuxt/*' --exclude 'index.html'
+          aws s3 cp "$site_directory/index.html" "${destination}index.html" --no-follow-symlinks --content-type text/html
+
+          invalidation_id=$(aws cloudfront create-invalidation \
+            --distribution-id "$AWS_CLOUDFRONT_DISTRIBUTION_ID" --paths '/*' --query 'Invalidation.Id' --output text)
+          if [[ ! "$invalidation_id" =~ ^I[A-Z0-9]+$ ]]; then
+            echo 'CloudFront did not return an invalidation ID' >&2
+            exit 1
+          fi
+          echo "invalidation-id=$invalidation_id" >> "$GITHUB_OUTPUT"
+
+      - name: Verify public site against the deployment artifact
+        timeout-minutes: 15
+        shell: bash
+        env:
+          INVALIDATION_ID: ${{ steps.publish.outputs.invalidation-id }}
+        run: |
+          echo "Waiting for CloudFront invalidation $INVALIDATION_ID"
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$AWS_CLOUDFRONT_DISTRIBUTION_ID" --id "$INVALIDATION_ID"
+
+          origin='https://www.jslowik.com'
+          site_directory="$RUNNER_TEMP/static-site"
+          response_dir=$(mktemp -d)
+          trap 'rm -rf "$response_dir"' EXIT
+
+          fetch_response() {
+            local url="$1" response
+            response=$(curl --disable --silent --show-error --compressed --connect-timeout 10 --max-time 30 \
+              --dump-header "$response_dir/headers" --output "$response_dir/body" \
+              --write-out '%{http_code} %{redirect_url}' "$url") || return 1
+            if ! grep -Eiq '^x-amz-cf-id:[[:blank:]]*[^[:space:]]' "$response_dir/headers"; then
+              echo "Missing CloudFront request ID in response from $url" >&2
+              return 1
+            fi
+            printf '%s' "$response"
+          }
+
+          verify_path() {
+            local artifact_path="$2" url="$origin$1" response status
+            response=$(fetch_response "$url")
+            status=${response%% *}
+            if [[ "$artifact_path" == */index.html && "$status" =~ ^(301|302|307|308)$ && "${response#* }" == "$url/" ]]; then
+              # The public directory may redirect to its slash-suffixed URL.
+              url="$url/"
+              response=$(fetch_response "$url")
+              status=${response%% *}
+            fi
+            if [[ "$status" != '200' ]]; then
+              echo "Expected HTTP 200 from $url, received $status" >&2
+              return 1
+            fi
+            if ! cmp -s "$site_directory/$artifact_path" "$response_dir/body"; then
+              echo "$url does not match the published artifact for $GITHUB_SHA" >&2
+              return 1
+            fi
+            echo "Verified $url"
+          }
+
+          verify_path / index.html
+          verify_path /about about/index.html
+          verify_path /blog blog/index.html
+          verify_path /resume resume/index.html
+          verify_path /sitemap.xml sitemap.xml
+          verify_path /img/social-preview.png img/social-preview.png
+
+          if ! asset_src=$(grep -oE 'src="/_nuxt/[A-Za-z0-9._-]+\.js"' "$site_directory/index.html" | sed -n '1p'); then
+            echo 'Could not find a Nuxt script in the published homepage' >&2
+            exit 1
+          fi
+          asset_path=${asset_src#src=\"}
+          asset_path=${asset_path%\"}
+          verify_path "$asset_path" "${asset_path#/}"
+          echo "Verified CloudFront is serving the published site for $GITHUB_SHA"

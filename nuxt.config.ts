@@ -15,6 +15,8 @@ export default defineNuxtConfig({
 		experimental: { sqliteConnector: "native" },
 	},
 	routeRules: {
+		"/sitemap.xml": { prerender: true },
+		"/robots.txt": { prerender: true },
 		"/blog/2023-05-24-the-tech": {
 			prerender: true,
 			redirect: { to: "/blog", statusCode: 301 },
