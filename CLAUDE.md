@@ -1,117 +1,41 @@
-# CLAUDE.md - John Slowik Personal Website
+# CLAUDE.md
 
-## Project Overview
-Personal website built with Nuxt 3, featuring a blog and portfolio. Uses static site generation with markdown content and deploys to AWS via CodeBuild.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Technology Stack
-- **Framework**: Nuxt 3 (SSR enabled)
-- **Styling**: Tailwind CSS + SCSS
-- **Content**: @nuxt/content (markdown-based)
-- **Package Manager**: npm
-- **UI Components**: HeadlessUI Vue + Heroicons
-- **Deployment**: AWS (CodeBuild → S3 → CloudFront)
+## Overview
 
-## Project Structure
-```
-├── app.vue                 # Main app wrapper with navbar/footer
-├── components/            # Vue components (navbar, footer)
-├── content/              # Markdown content (blog posts, pages)
-├── pages/                # Vue pages using file-based routing
-├── assets/css/           # SCSS stylesheets
-├── public/               # Static assets (images, favicon)
-└── buildspec.yml         # AWS CodeBuild configuration
+Personal site for www.jslowik.com, built with Nuxt 4, `@nuxt/content` v3 and Tailwind CSS 3. It is pre-rendered with `nuxt generate` into `.output/public/` and served as static files from S3 behind CloudFront. Use npm only. Node.js 26 is required (`.nvmrc`, `engines`).
+
+## Commands
+
+```sh
+nvm install && npm ci
+npm run dev                 # dev server
+npm run generate            # static build into .output/public/ (what production ships)
+npm run preview             # serve the generated output
+
+node --test tests/dev-articles.test.mjs                 # DEV feed parsing/refresh (run in CI)
+node --test infra/cloudfront/viewer-request.test.mjs    # CloudFront routing function
+node --test --test-name-pattern "<substring>" <file>    # run a single test
 ```
 
-## Development Commands
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run generate` - Generate static site
-- `npm run preview` - Preview generated site
+The tests use the built-in `node:test` runner. They import `.ts` files directly through Node's type stripping, so there is no test framework or build step. No lint or typecheck script exists. Prettier is installed (`.prettierrc`: tabs, width 120, double quotes, trailing commas), so run it with `npx prettier --write <files>`.
 
-## Content Management
-- Content stored in `/content/` directory as markdown files
-- Blog posts in `/content/blog/` with frontmatter metadata
-- Pages use frontmatter for titles and meta information
-- Blog post frontmatter includes: title, date, description, tags, author, location, imageUrl
+## Architecture
 
-## Styling Guidelines
-- Uses Tailwind CSS with custom color variables:
-  - `--primary` (#242424) - Main dark color
-  - `--secondary` (#FFFFFF) - Light color
-  - `--color-1` (#FE4365) - Accent red
-  - `--color-2` (#FF7F6A) - Light red
-  - `--color-3` (#B4C8C2) - Muted green
-  - `--color-4` (#ECF1F0) - Light gray
-- Typography plugin enabled for markdown content
-- External links automatically get icon via CSS (main.scss:5-15)
+**Pages and content.** `pages/` holds four routes: `/`, `/about`, `/resume` and `/blog`. Home, About and Résumé render markdown from `content/*.md` with `queryCollection("content").path(...)`. `content.config.ts` defines a single `content` collection with `source: "*.md"` (root only) and a `title`/`description` schema. Anything under `content/blog/` is outside the collection and is kept only as a historical reference.
 
-## Component Patterns
-- Use HeadlessUI for interactive components (Dialog, etc.)
-- Use Heroicons for icons
-- Components follow Vue 3 Composition API with `<script setup>`
-- TypeScript enabled throughout
+**Blog comes from DEV Community, not markdown.** `pages/blog/index.vue` server-renders the static snapshot in `data/dev-articles.ts`. On mount it replaces that list with live posts from the DEV API, using `fetchDevArticles()` in `utils/dev-articles.ts`, which validates URLs, author and dates and falls back silently. To publish a post, add it to the snapshot (newest first). `tests/dev-articles.test.mjs` and the `blog/index.html` grep in CI assert specific snapshot entries, so update those assertions if you change them. Keep `utils/dev-articles.ts` and `data/` free of Nuxt auto-imports because the Node tests import them directly.
 
-## Navigation Structure
-Main navigation items (components/navbar.vue:79-84):
-- Home (/)
-- About (/about)
-- Resume (/resume)
-- Blog (/blog)
+**Legacy blog URLs.** `nuxt.config.ts` `routeRules` pre-render 301 redirects for the two old `/blog/2023-*` posts. The `public/blog/*/_payload.json` files are deliberately empty Nuxt payloads that overwrite the old article data. CI checks both.
 
-## AWS Deployment
-- **Build Process**: Uses npm, runs `npm run generate`
-- **Artifacts**: Static files from `.output/public`
-- **CloudFront**: Distribution ID EY95NWP6MYHW0 (invalidated on deploy)
-- **Build Commands**: See buildspec.yml for complete pipeline
+**SEO.** Every page calls `usePageSeo()` (`composables/usePageSeo.ts`). It sets the canonical URL, Open Graph and Twitter tags from `siteOrigin`. `utils/site.ts` (`siteOrigin`, `sitePages`) also drives `server/routes/sitemap.xml.ts` and `robots.txt.ts`, which are pre-rendered through `routeRules`. **Adding a page** means updating `sitePages`, the navbar list in `components/navbar.vue`, and the required-file and canonical checks in `.github/workflows/build.yml`.
 
-## Development Best Practices
-1. **Package Management**: Always use npm
-2. **Content**: Use markdown files in `/content/` for blog posts and pages
-3. **Styling**: Follow existing Tailwind patterns, use custom CSS variables
-4. **Components**: Stick to HeadlessUI + Heroicons for consistency
-5. **TypeScript**: Maintain type safety throughout
-6. **Static Generation**: Use `npm run generate` for production builds
+**Styling.** The dark theme lives in `assets/css/main.scss`. It uses CSS custom properties (`--canvas`, `--panel`, `--ink`, `--copy`, `--accent`, …) and semantic classes (`site-shell`, `page-title`, `text-link`, `site-prose`, …) combined with Tailwind utilities and `prose` from the typography plugin. The `primary` and `color-1`…`color-4` colors in `tailwind.config.ts` are a legacy palette that current components don't use. Markdown external links get `target="_blank"` from the `rehype-external-links` config in `nuxt.config.ts`. The site has no UI component or icon library.
 
-## File Naming Conventions
-- Vue components: lowercase with dashes (navbar.vue, footer.vue)
-- Pages: match URL structure
-- Blog posts: date-prefixed markdown files (YYYY-MM-DD-title.md)
-- Images: organized in `/public/img/` with subdirectories
+## Build and deployment
 
-## Key Dependencies
-- `nuxt` ^3.5.1 - Framework
-- `@nuxt/content` ^2.6.0 - Content management
-- `tailwindcss` ^3.3.2 - Styling
-- `@headlessui/vue` ^1.7.13 - UI components
-- `@heroicons/vue` ^2.0.18 - Icons
-- `sass` ^1.62.1 - SCSS support
-
-## Content Frontmatter Schema
-### Blog Posts
-```yaml
----
-title: "Post Title"
-date: YYYY-MM-DD
-description: "Post description"
-tags: 
-  - Tag1
-  - Tag2
-author: { 
-    name: "Author Name",
-    imageUrl: "/img/path.png",
-    role: "Role"
-}
-location: "Location"
-imageUrl: "/img/blog/image.jpg"
-head: {
-    title: "SEO Title"
-}
----
-```
-
-### Pages
-```yaml
----
-title: "Page Title"
----
-```
+- **GitHub Actions** (`.github/workflows/build.yml`) is the primary pipeline. It runs on PRs, pushes to `main` and manual dispatch, in this order: it runs the DEV test, generates the site, stamps the homepage with `<meta name="site-revision">`, and asserts a list of generated files, canonical tags, sitemap entries and redirects. Changes to routes, redirects, social images or the featured DEV article usually need matching edits there. Deployment runs only from `main`, and only when the `AUTO_DEPLOY_PRODUCTION` variable is `true` (on push) or the `deploy` input is set (on manual dispatch). It uses AWS OIDC, uploads `index.html` last, waits for CloudFront invalidation and then compares the live site byte-for-byte with the artifact.
+- **CloudFront**: `infra/cloudfront/viewer-request.js` is a CloudFront Functions (JS 2.0 runtime) handler that rewrites extensionless paths to `…/index.html`, skipping `_nuxt`, `__nuxt_content` and `img`. `custom-error-responses.json` maps S3 403/404 responses to `/404.html`. Both are applied to the distribution by hand and are not deployed by CI.
+- **`buildspec.yml`** is the legacy AWS CodeBuild pipeline (distribution `EY95NWP6MYHW0`). It skips the build when only `CLAUDE.md`, `GEMINI.md` or `.github/copilot-instructions.md` changed.
+- `README.md` holds the full production setup, cutover and rollback runbook.
