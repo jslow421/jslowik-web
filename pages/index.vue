@@ -3,14 +3,14 @@
 		<section class="home-hero" aria-labelledby="home-title">
 			<div>
 				<h1 id="home-title" class="page-title hero-title">
-					Cloud software<br class="hidden sm:block" />
-					built on <span>AWS.</span>
+					I design and ship<br class="hidden sm:block" />
+					cloud and AI systems on <span>AWS.</span>
 				</h1>
 				<ContentRenderer v-if="page" :value="page" class="page-intro hero-intro" />
 				<div class="hero-actions">
 					<NuxtLink to="/resume" class="primary-action">View résumé</NuxtLink>
 					<a href="https://www.linkedin.com/in/jslowik" target="_blank" rel="noopener" class="text-link">
-						Find me on LinkedIn <span aria-hidden="true">↗</span>
+						Connect on LinkedIn <span aria-hidden="true">↗</span>
 					</a>
 				</div>
 			</div>
@@ -39,6 +39,42 @@
 </template>
 
 <script setup lang="ts">
+import { siteOrigin } from "~/utils/site";
+
+const person = {
+	"@context": "https://schema.org",
+	"@type": "Person",
+	name: "John Slowik",
+	url: `${siteOrigin}/`,
+	image: `${siteOrigin}/img/me.png`,
+	jobTitle: "Cloud Software Architect",
+	worksFor: { "@type": "Organization", name: "Caylent" },
+	address: { "@type": "PostalAddress", addressRegion: "WI", addressCountry: "US" },
+	knowsAbout: ["Amazon Web Services", "Serverless architecture", "Amazon Bedrock", "AWS CDK", "Claude", "Applied AI"],
+	hasCredential: [
+		"Claude Certified Architect – Professional",
+		"Claude Certified Architect – Foundations",
+		"Claude Certified Developer – Foundations",
+		"Claude Certified Associate – Foundations",
+	].map((name) => ({
+		"@type": "EducationalOccupationalCredential",
+		name,
+		credentialCategory: "certification",
+		recognizedBy: { "@type": "Organization", name: "Anthropic" },
+	})),
+	sameAs: [
+		"https://www.linkedin.com/in/jslowik",
+		"https://github.com/jslow421",
+		"https://x.com/jslow421",
+		"https://bsky.app/profile/jslowik.dev",
+		"https://dev.to/jslow421",
+	],
+};
+
+useHead({
+	script: [{ type: "application/ld+json", innerHTML: JSON.stringify(person) }],
+});
+
 const { data: page } = await useAsyncData("home-content", () => queryCollection("content").path("/").first());
 
 usePageSeo({
