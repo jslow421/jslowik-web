@@ -37,6 +37,9 @@ jobs:
       - name: Test DEV article refresh
         run: node --test tests/dev-articles.test.mjs
 
+      - name: Test CloudFront routing
+        run: node --test infra/cloudfront/viewer-request.test.mjs
+
       - name: Generate static site
         run: npm run generate
 
