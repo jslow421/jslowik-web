@@ -20,7 +20,7 @@ Publish new posts on [DEV Community](https://dev.to/jslow421). Update `data/dev-
 
 ## GitHub Actions
 
-The **Build static site** workflow runs on pull requests, pushes to `main`, and manual runs. It tests DEV refresh, generates the site, checks the output, stamps the homepage with the Git commit SHA, and uploads `.output/public/` as the `static-site` artifact. Pull requests build only. Manual runs on `main` deploy when `deploy` is enabled. Pushes to `main` deploy when the `AUTO_DEPLOY_PRODUCTION` repository variable is `true`.
+The **Build static site** workflow runs on pull requests, pushes to `main`, and manual runs. It tests DEV refresh and CloudFront routing, generates the site, checks the output, stamps the homepage with the Git commit SHA, and uploads `.output/public/` as the `static-site` artifact. Pull requests build only. Manual runs on `main` deploy when `deploy` is enabled. Pushes to `main` deploy when the `AUTO_DEPLOY_PRODUCTION` repository variable is `true`.
 
 ## AWS publication
 

@@ -15,7 +15,7 @@ npm run generate            # static build into .output/public/ (what production
 npm run preview             # serve the generated output
 
 node --test tests/dev-articles.test.mjs                 # DEV feed parsing/refresh (run in CI)
-node --test infra/cloudfront/viewer-request.test.mjs    # CloudFront routing function
+node --test infra/cloudfront/viewer-request.test.mjs    # CloudFront routing function (run in CI)
 node --test --test-name-pattern "<substring>" <file>    # run a single test
 ```
 
@@ -35,7 +35,7 @@ The tests use the built-in `node:test` runner. They import `.ts` files directly 
 
 ## Build and deployment
 
-- **GitHub Actions** (`.github/workflows/build.yml`) is the primary pipeline. It runs on PRs, pushes to `main` and manual dispatch, in this order: it runs the DEV test, generates the site, stamps the homepage with `<meta name="site-revision">`, and asserts a list of generated files, canonical tags, sitemap entries and redirects. Changes to routes, redirects, social images or the featured DEV article usually need matching edits there. Deployment runs only from `main`, and only when the `AUTO_DEPLOY_PRODUCTION` variable is `true` (on push) or the `deploy` input is set (on manual dispatch). It uses AWS OIDC, uploads `index.html` last, waits for CloudFront invalidation and then compares the live site byte-for-byte with the artifact.
+- **GitHub Actions** (`.github/workflows/build.yml`) is the primary pipeline. It runs on PRs, pushes to `main` and manual dispatch, in this order: it runs the DEV and CloudFront routing tests, generates the site, stamps the homepage with `<meta name="site-revision">`, and asserts a list of generated files, canonical tags, sitemap entries and redirects. Changes to routes, redirects, social images or the featured DEV article usually need matching edits there. Deployment runs only from `main`, and only when the `AUTO_DEPLOY_PRODUCTION` variable is `true` (on push) or the `deploy` input is set (on manual dispatch). It uses AWS OIDC, uploads `index.html` last, waits for CloudFront invalidation and then compares the live site byte-for-byte with the artifact.
 - **CloudFront**: `infra/cloudfront/viewer-request.js` is a CloudFront Functions (JS 2.0 runtime) handler that rewrites extensionless paths to `…/index.html`, skipping `_nuxt`, `__nuxt_content` and `img`. `custom-error-responses.json` maps S3 403/404 responses to `/404.html`. Both are applied to the distribution by hand and are not deployed by CI.
 - **`buildspec.yml`** is the legacy AWS CodeBuild pipeline (distribution `EY95NWP6MYHW0`). It skips the build when only `CLAUDE.md`, `GEMINI.md` or `.github/copilot-instructions.md` changed.
 - `README.md` holds the full production setup, cutover and rollback runbook.
