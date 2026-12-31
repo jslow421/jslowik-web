@@ -19,34 +19,36 @@
 			</div>
 		</section>
 
-		<section class="featured-card" aria-labelledby="spacebits-title">
-			<p class="work-meta">Side project</p>
-			<h2 id="spacebits-title">SpaceBits</h2>
-			<p class="featured-summary">
-				A dashboard for tracking rocket launches, finding your next chance to see the International Space
-				Station, and checking space weather and aurora forecasts.
-			</p>
-			<a href="https://www.spacebits.net/" target="_blank" rel="noopener" class="text-link">
-				Visit SpaceBits <span aria-hidden="true">↗</span>
-			</a>
-		</section>
+		<div class="featured-grid">
+			<section class="featured-card" aria-labelledby="spacebits-title">
+				<p class="work-meta">Side project</p>
+				<h2 id="spacebits-title">SpaceBits</h2>
+				<p class="featured-summary">
+					A dashboard for tracking rocket launches, finding your next chance to see the International Space
+					Station, and checking space weather and aurora forecasts.
+				</p>
+				<a href="https://www.spacebits.net/" target="_blank" rel="noopener" class="text-link">
+					Visit SpaceBits <span aria-hidden="true">↗</span>
+				</a>
+			</section>
 
-		<section class="featured-card" aria-labelledby="featured-title">
-			<p class="work-meta">Featured writing</p>
-			<h2 id="featured-title">Trust, but Verify</h2>
-			<p class="featured-summary">
-				I almost published the wrong number. Here’s how an independent AI reviewer helped trace a surprising
-				browser-testing result to a Chrome autofill popup.
-			</p>
-			<a
-				href="https://dev.to/jslow421/trust-but-verify-how-a-team-of-ai-bots-kept-my-experiment-honest-2h5i"
-				target="_blank"
-				rel="noopener"
-				class="text-link"
-			>
-				Read the article on DEV <span aria-hidden="true">↗</span>
-			</a>
-		</section>
+			<section class="featured-card" aria-labelledby="featured-title">
+				<p class="work-meta">Featured writing</p>
+				<h2 id="featured-title">Trust, but Verify</h2>
+				<p class="featured-summary">
+					I almost published the wrong number. Here’s how an independent AI reviewer helped trace a surprising
+					browser-testing result to a Chrome autofill popup.
+				</p>
+				<a
+					href="https://dev.to/jslow421/trust-but-verify-how-a-team-of-ai-bots-kept-my-experiment-honest-2h5i"
+					target="_blank"
+					rel="noopener"
+					class="text-link"
+				>
+					Read the article on DEV <span aria-hidden="true">↗</span>
+				</a>
+			</section>
+		</div>
 	</div>
 </template>
 
