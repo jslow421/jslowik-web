@@ -19,7 +19,19 @@
 			</div>
 		</section>
 
-		<section class="featured-writing" aria-labelledby="featured-title">
+		<section class="featured-card" aria-labelledby="spacebits-title">
+			<p class="work-meta">Side project</p>
+			<h2 id="spacebits-title">SpaceBits</h2>
+			<p class="featured-summary">
+				A dashboard for tracking rocket launches, finding your next chance to see the International Space
+				Station, and checking space weather and aurora forecasts.
+			</p>
+			<a href="https://www.spacebits.net/" target="_blank" rel="noopener" class="text-link">
+				Visit SpaceBits <span aria-hidden="true">↗</span>
+			</a>
+		</section>
+
+		<section class="featured-card" aria-labelledby="featured-title">
 			<p class="work-meta">Featured writing</p>
 			<h2 id="featured-title">Trust, but Verify</h2>
 			<p class="featured-summary">

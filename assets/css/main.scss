@@ -218,7 +218,7 @@ button:focus-visible,
 	height: auto;
 }
 
-.featured-writing {
+.featured-card {
 	margin-top: clamp(2.75rem, 7vw, 5rem);
 	border: 1px solid var(--line);
 	border-inline-start: 3px solid var(--accent);
@@ -227,7 +227,7 @@ button:focus-visible,
 	background: var(--panel);
 }
 
-.featured-writing h2 {
+.featured-card h2 {
 	margin-top: 0.375rem;
 	font-size: clamp(2rem, 5vw, 3.5rem);
 	font-weight: 700;
@@ -242,7 +242,7 @@ button:focus-visible,
 	line-height: 1.65;
 }
 
-.featured-writing .text-link {
+.featured-card .text-link {
 	margin-top: 1.25rem;
 }
 
